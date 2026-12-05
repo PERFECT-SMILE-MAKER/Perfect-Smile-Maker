@@ -17,7 +17,7 @@ function editPatient(id) {
     '<button class="btn" form="patientEdit">Save changes</button>', 'wide', () => viewPatient(id));
   toggleGuardian('editBirthday');
 }
-function savePatientEdit(e, id) {
+async function savePatientEdit(e, id) {
   e.preventDefault(); const p = db.patients.find(x => x.id === id), v = k => document.getElementById(k).value;
   const bIssue = birthdayIssue(v('editBirthday')); if (age(v('editBirthday')) < 3) { alert('The minimum patient age is 3 years old.'); return; } if(!confirm('Save the patient information changes?')) return; if (bIssue) { alert(bIssue); return; }
   if (!phoneOk(v('editPhone'))) { alert(PHONE_MSG); return; }
@@ -27,6 +27,23 @@ function savePatientEdit(e, id) {
   const after = { name: v('editName').trim(), birthday: v('editBirthday'), address: v('editAddress').trim(), occupation: v('editOccupation').trim(), civil: v('editCivil'), phone: v('editPhone').trim(), guardian: guardianText(g) };
   const ch = changesOf(before, after, PATIENT_FIELDS);
   if (!ch.length) { closeModal(); toast('No changes were made.'); return; }
+  /* Save to the database first; only update the screen if the server accepted it. */
+  try {
+    await PatientsAPI.update(id, {
+      name: after.name,
+      birthday: after.birthday,
+      phone: after.phone,
+      address: after.address,
+      occupation: after.occupation,
+      civilStatus: after.civil,
+      guardian_full_name: g ? g.name : null,
+      guardian_relationship: g ? g.relationship : null,
+      guardian_contact_number: g ? g.phone : null
+    });
+  } catch (err) {
+    alert(err.message || 'Unable to save the patient information.');
+    return;
+  }
   Object.assign(p, { name: after.name, birthday: after.birthday, address: after.address, occupation: after.occupation, civil: after.civil, phone: after.phone });
   if (g) p.guardian = g; else delete p.guardian;
   db.appointments.filter(a => a.patientId === id).forEach(a => a.patientName = p.name);
