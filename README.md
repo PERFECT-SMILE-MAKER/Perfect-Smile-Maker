@@ -47,8 +47,8 @@ The following accounts are intended for testing the application's Owner and Rece
 
 | Role | Username | Password |
 |---|---|---|
-| Owner | `owner01` | `emman1234567` |
-| Receptionist | `recep01` | `chess1234567` |
+| Owner | `owner01` | `chess1234567` |
+| Receptionist | `recep01` | `emman1234567` |
 
 These are development/demo credentials only. Do not use them for a public or production deployment.
 
