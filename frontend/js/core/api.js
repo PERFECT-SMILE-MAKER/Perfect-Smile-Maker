@@ -1,6 +1,12 @@
 
 /* ==========================================================================
    API — talks to the backend (Node / Express + MySQL).
+   • Base URL: change API_BASE below (or set window.PSM_API_BASE before this file loads).
+   • Auth: the login token is sent as Authorization: Bearer <token>
+   • JSON is camelCase. The backend sends numeric ids; the screens show them as
+     D-001 (doctors) and S-001 (services) with doctorCode() / serviceCode().
+   • Errors: the backend answers with a status code and { "message": "..." };
+     api() turns that into a thrown Error whose message can be shown on screen.
    ========================================================================== */
 
 const API_BASE = window.PSM_API_BASE || '/api';
@@ -82,6 +88,7 @@ const AuthAPI = {
 
   me: async () => {
     const response = await api('GET', '/auth/me');
+
     const loggedInUser = response?.data?.user;
 
     if (!loggedInUser) {
@@ -144,6 +151,7 @@ const DoctorsAPI = {
   update: (id, body) =>
     api('PUT', '/doctors/' + encodeURIComponent(id), body),
 
+  /* The database column is doctor.is_active, so the backend expects { is_active }. */
   setStatus: (id, active) =>
     api('PATCH', '/doctors/' + encodeURIComponent(id) + '/status', {
       is_active: !!active
@@ -166,12 +174,6 @@ const ServicesAPI = {
     })
 };
 
-/* ---- Patients ---- */
-
-const PatientsAPI = {
-  list: () => api('GET', '/patients?limit=100')
-};
-
 /* ---- Load into the in-memory lists the screens read ---- */
 
 async function loadDoctors() {
@@ -190,43 +192,6 @@ async function loadServices() {
     name: s.name || '',
     active: isActiveFlag(s.is_active ?? s.active)
   }));
-}
-
-/* Load patient records from the backend database. */
-
-async function loadPatients() {
-  const response = await PatientsAPI.list();
-
-  if (!response.success || !Array.isArray(response.data)) {
-    throw new Error('The backend did not return the patient records.');
-  }
-
-  db.patients = response.data.map(p => ({
-    id: 'P-' + String(p.patient_id).padStart(3, '0'),
-    name: p.full_name || '',
-    birthday: p.birthday
-      ? String(p.birthday).slice(0, 10)
-      : '',
-    phone: p.phone_number || '',
-    address: p.address || '',
-    occupation: p.occupation || '',
-    civil: p.civil_status || '',
-    registered: p.created_at
-      ? String(p.created_at).slice(0, 10)
-      : '',
-    guardian: p.guardian_full_name
-      ? {
-          name: p.guardian_full_name,
-          relationship: p.guardian_relationship || '',
-          phone: p.guardian_contact_number || '',
-          consent: true
-        }
-      : null
-  }));
-
-  save();
-
-  return db.patients;
 }
 
 /* ---- Settings ---- */
@@ -327,8 +292,7 @@ async function loadReferenceData() {
   const requests = [
     loadDoctors(),
     loadServices(),
-    loadSettings(),
-    loadPatients()
+    loadSettings()
   ];
 
   // Activity Logs are accessible to the Owner only.
@@ -336,6 +300,7 @@ async function loadReferenceData() {
     requests.push(loadSettingsLogs());
   }
 
+  // Keep each request independent.
   const results = await Promise.allSettled(requests);
 
   results.forEach(result => {

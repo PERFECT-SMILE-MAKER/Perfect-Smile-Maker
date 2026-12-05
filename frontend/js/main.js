@@ -1,4 +1,3 @@
-
 /* Start-up and session restoration */
 
 async function initializeApp() {
@@ -45,8 +44,7 @@ window.addEventListener('storage', (event) => {
 
   const keep = {
     doctors: db.doctors,
-    services: db.services,
-    patients: db.patients
+    services: db.services
   };
 
   db = Object.assign(load(), keep);
