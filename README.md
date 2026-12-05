@@ -2,6 +2,17 @@
 
 Appointment and File Tracking Web System for Perfect Smile Maker Dental Clinic.
 
+## Development Team
+
+| Name | Role / Responsibility |
+|---|---|
+| Jazmine B. Borja | Project Leader / Settings Integration |
+| Franchesca Jannel R. Camacho | DevOps and Deployment |
+| Emmanuel T. Dela Vega | Frontend Development |
+| Mark Neo D. Mendoza | Backend Development and API Integration |
+| Jessah Mae C. Quinal | Database Development / QA |
+| Jehaia Bless D. Seva | Appointment Management |
+
 ## Requirements
 
 - Git
