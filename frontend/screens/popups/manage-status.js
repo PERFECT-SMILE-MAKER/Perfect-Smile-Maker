@@ -22,7 +22,7 @@ function statusChanged(id) {
     Cancelled: 'Cancelled is final and requires a cancellation reason. Cancelled and No-show appointments do not count toward or reset loyalty progress.'
   }[s];
 }
-async function saveStatus(id) {
+function saveStatus(id) {
   const a = db.appointments.find(x => x.id === id), pick = document.getElementById('newStatus').value;
   if(!confirm('Confirm this appointment status change?')) return;
   const status = pick;
@@ -30,13 +30,6 @@ async function saveStatus(id) {
   if (status === a.status) { closeModal(); return; }
   const reason = status === 'Cancelled' ? document.getElementById('cancelReason')?.value : '';
   if (status === 'Cancelled' && !reason) { alert('Please select a cancellation reason.'); return; }
-  try {
-    const reasonId = status === 'Cancelled' ? await cancellationReasonId(reason) : null;
-    await AppointmentsAPI.setStatus(id, status, reasonId);
-  } catch (err) {
-    alert(err.message || 'Unable to update the appointment status.');
-    return;
-  }
   const was = a.status; a.status = status; if (status === 'Cancelled') a.cancellationReason = reason; else delete a.cancellationReason;
   save(); log('Updated appointment status', `${a.id} · ${a.patientName} (${a.patientId})`, 'Status: ' + was, 'Status: ' + status + (reason ? ' · Reason: ' + reason : ''));
   closeModal(); renderPage(); toast(`Status updated to ${status}.`, 'ok');

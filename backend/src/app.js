@@ -26,7 +26,6 @@ app.use('/api/patients', require('./routes/patients'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/holidays', require('./routes/holidays'));
 app.use('/api/appointments', require('./routes/appointments'));
-app.use('/api/settings', require('./routes/settings'));
 
 // Serve Frontend Homepage
 app.get('/', (req, res) => {

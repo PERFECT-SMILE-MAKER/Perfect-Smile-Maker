@@ -172,8 +172,6 @@ const PatientsAPI = {
   list: () => api('GET', '/patients?limit=100'),
 
   // The screens use ids like "P-001"; the backend expects the number 1.
-  create: body => api('POST', '/patients', body),
-
   update: (id, body) =>
     api(
       'PUT',
@@ -182,60 +180,12 @@ const PatientsAPI = {
     )
 };
 
-/* "P-005" -> 5, "A-12" -> 12 */
-const numericId = id => Number(String(id).replace(/\D/g, ''));
-
-/* Body the backend expects for create / update patient. */
-function patientPayload(p) {
-  const g = p.guardian;
-
-  return {
-    name: p.name,
-    birthday: p.birthday,
-    phone: p.phone,
-    address: p.address || '',
-    occupation: p.occupation || '',
-    civilStatus: p.civil || '',
-    guardian_full_name: g ? g.name : null,
-    guardian_relationship: g ? g.relationship : null,
-    guardian_contact_number: g ? g.phone : null
-  };
-}
-
 /* ---- Appointments ---- */
 
 const AppointmentsAPI = {
   // Owners get paginated results (max 100 per page); receptionists get everything.
-  list: page => api('GET', '/appointments?limit=100&page=' + page),
-
-  create: body => api('POST', '/appointments', body),
-
-  reasons: () => api('GET', '/appointments/cancellation-reasons'),
-
-  setStatus: (id, status, reasonId) =>
-    api('PATCH', '/appointments/' + numericId(id) + '/status', {
-      appointment_status: status,
-      cancellation_reason_id: reasonId
-    })
+  list: page => api('GET', '/appointments?limit=100&page=' + page)
 };
-
-/* Find the database id of a cancellation reason by its name. */
-async function cancellationReasonId(name) {
-  const response = await AppointmentsAPI.reasons();
-  const reasons = response?.data || [];
-  const match = reasons.find(
-    r => String(r.reason_name).toLowerCase() === String(name).toLowerCase()
-  );
-
-  if (!match) {
-    throw new Error(
-      'The cancellation reason "' + name + '" is not in the database. ' +
-      'Run database/migrations/20261205_cancellation_reasons_seed.sql.'
-    );
-  }
-
-  return match.cancellation_reason_id;
-}
 
 /* ---- Load into the in-memory lists the screens read ---- */
 

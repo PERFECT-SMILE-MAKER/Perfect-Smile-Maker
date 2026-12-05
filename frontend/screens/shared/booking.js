@@ -125,7 +125,7 @@ function refreshBookingNotice() {
   n.className = 'notice' + (msg ? ' warn' : '');
   n.textContent = msg || `Booked times are disabled. Bookings need at least ${db.settings.cutoff} hours' notice.`;
 }
-async function saveAppointment(e, walkin) {
+function saveAppointment(e, walkin) {
   e.preventDefault();
   if(!confirm('Confirm saving this appointment?')) return;
   const v = id => document.getElementById(id).value;
@@ -140,38 +140,12 @@ async function saveAppointment(e, walkin) {
   if (minor && (!guardian.name || !guardian.phone || !guardian.consent)) { alert('Parent/guardian name, phone and consent are required for patients under 18.'); return; }
   if (minor && !phoneOk(guardian.phone)) { alert(PHONE_MSG); return; }
   let patient = bookingPatientId && db.patients.find(p => p.id === bookingPatientId);
-  const doctorRec = db.doctors.find(d => d.name === doctor);
-  if (!doctorRec || !s) { alert('Please choose a valid doctor and service.'); return; }
-  const fields = { birthday, phone, address: v('pAddress'), occupation: v('pOccupation'), civil: v('pCivil') };
-  const draft = { ...(patient || { name }), ...fields, ...(guardian ? { guardian } : { guardian: null }) };
-  let apRes;
-  try {
-    /* 1. save the patient to the database (new) or update it (existing) */
-    if (!patient) {
-      const created = await PatientsAPI.create(patientPayload(draft));
-      draft.id = 'P-' + String(created.data.patient_id).padStart(3, '0');
-      draft.registered = today();
-    } else {
-      await PatientsAPI.update(patient.id, patientPayload(draft));
-    }
-    /* 2. save the appointment to the database */
-    apRes = await AppointmentsAPI.create({
-      patient_id: numericId(draft.id),
-      doctor_id: doctorRec.id,
-      service_id: s.id,
-      procedure_type: v('aConcern').trim(),
-      booking_type: walkin ? 'Walk-in' : 'Online',
-      appointment_datetime: date + ' ' + time + ':00'
-    });
-  } catch (err) {
-    alert(err.message || 'Unable to save the appointment.');
-    return;
-  }
-  /* 3. the server accepted it: now update what is shown on screen */
-  if (!patient) { patient = draft; db.patients.unshift(patient); log('Created patient record', `${patient.id} ${patient.name}`); }
-  else { Object.assign(patient, fields); }
+  if (!patient) {
+    patient = { id: nextPatientId(), name, birthday, phone, address: v('pAddress'), occupation: v('pOccupation'), civil: v('pCivil'), registered: today() };
+    db.patients.unshift(patient); log('Created patient record', `${patient.id} ${patient.name}`);
+  } else { Object.assign(patient, { birthday, phone, address: v('pAddress'), occupation: v('pOccupation'), civil: v('pCivil') }); }
   if (guardian) patient.guardian = guardian; else delete patient.guardian;
-  const ap = { id: 'A-' + apRes.data.appointment_id, patientId: patient.id, patientName: patient.name, date, time, service, doctor, concern: v('aConcern'), status: 'Scheduled', source: walkin ? 'Walk-in' : 'Online Booking', createdBy: user.username };
+  const ap = { id: 'A-' + Date.now(), patientId: patient.id, patientName: patient.name, date, time, service, doctor, concern: v('aConcern'), status: 'Scheduled', source: walkin ? 'Walk-in' : 'Online Booking', createdBy: user.username };
   db.appointments.push(ap); save(); log('Created appointment', `${ap.id} · ${patient.name} · ${date} ${time}`);
   closeModal(); view = 'appointments'; selectedDate = date; calMonth = new Date(date + 'T00:00:00'); render();
   toast(`Appointment booked for ${patient.name} on ${dateLabel(date)} at ${timeLabel(time)}.`, 'ok');

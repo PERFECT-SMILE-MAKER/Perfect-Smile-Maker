@@ -40,7 +40,6 @@ CREATE TABLE `appointment` (
   `appointment_datetime` datetime NOT NULL,
   `appointment_status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Scheduled',
   `cancellation_reason_id` smallint unsigned DEFAULT NULL,
-  `cancellation_notes` text COLLATE utf8mb4_unicode_ci,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`appointment_id`),
