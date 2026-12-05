@@ -169,22 +169,7 @@ const ServicesAPI = {
 /* ---- Patients ---- */
 
 const PatientsAPI = {
-  list: () => api('GET', '/patients?limit=100'),
-
-  // The screens use ids like "P-001"; the backend expects the number 1.
-  update: (id, body) =>
-    api(
-      'PUT',
-      '/patients/' + Number(String(id).replace(/\D/g, '')),
-      body
-    )
-};
-
-/* ---- Appointments ---- */
-
-const AppointmentsAPI = {
-  // Owners get paginated results (max 100 per page); receptionists get everything.
-  list: page => api('GET', '/appointments?limit=100&page=' + page)
+  list: () => api('GET', '/patients?limit=100')
 };
 
 /* ---- Load into the in-memory lists the screens read ---- */
@@ -242,53 +227,6 @@ async function loadPatients() {
   save();
 
   return db.patients;
-}
-
-/* Load appointments from the backend database (used by the calendar and list). */
-
-async function loadAppointments() {
-  const rows = [];
-  let page = 1;
-  let totalPages = 1;
-
-  do {
-    const response = await AppointmentsAPI.list(page);
-    const data = response?.data;
-
-    if (!response?.success || !Array.isArray(data?.appointments)) {
-      throw new Error('The backend did not return the appointments.');
-    }
-
-    rows.push(...data.appointments);
-    totalPages = data.pagination?.totalPages || 1;
-    page++;
-  } while (page <= totalPages);
-
-  db.appointments = rows.map(a => {
-    const dt = String(a.appointment_datetime || '').replace('T', ' ');
-    const service = db.services.find(s => String(s.id) === String(a.service_id));
-
-    return {
-      id: 'A-' + a.appointment_id,
-      patientId: 'P-' + String(a.patient_id).padStart(3, '0'),
-      patientName: a.patient_name || '',
-      date: dt.slice(0, 10),
-      time: dt.slice(11, 16),
-      service: service ? service.name : (a.procedure_type || ''),
-      doctor: a.doctor_name || '',
-      concern: a.procedure_type || '',
-      status: a.appointment_status || 'Scheduled',
-      source: a.booking_type === 'Walk-in' ? 'Walk-in' : 'Online Booking',
-      createdBy: a.created_by || '',
-      ...(a.cancellation_reason
-        ? { cancellationReason: a.cancellation_reason }
-        : {})
-    };
-  });
-
-  save();
-
-  return db.appointments;
 }
 
 /* ---- Settings ---- */
@@ -405,11 +343,4 @@ async function loadReferenceData() {
       toast(result.reason?.message || 'A startup request failed.', 'err');
     }
   });
-
-  // Appointments are loaded last so service names can be resolved.
-  try {
-    await loadAppointments();
-  } catch (error) {
-    toast(error.message || 'Unable to load appointments.', 'err');
-  }
 }

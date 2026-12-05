@@ -46,8 +46,7 @@ window.addEventListener('storage', (event) => {
   const keep = {
     doctors: db.doctors,
     services: db.services,
-    patients: db.patients,
-    appointments: db.appointments
+    patients: db.patients
   };
 
   db = Object.assign(load(), keep);
