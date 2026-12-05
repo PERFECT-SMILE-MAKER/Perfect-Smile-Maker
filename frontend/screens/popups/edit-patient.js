@@ -29,17 +29,7 @@ async function savePatientEdit(e, id) {
   if (!ch.length) { closeModal(); toast('No changes were made.'); return; }
   /* Save to the database first; only update the screen if the server accepted it. */
   try {
-    await PatientsAPI.update(id, {
-      name: after.name,
-      birthday: after.birthday,
-      phone: after.phone,
-      address: after.address,
-      occupation: after.occupation,
-      civilStatus: after.civil,
-      guardian_full_name: g ? g.name : null,
-      guardian_relationship: g ? g.relationship : null,
-      guardian_contact_number: g ? g.phone : null
-    });
+    await PatientsAPI.update(id, patientPayload({ ...after, civil: after.civil, guardian: g }));
   } catch (err) {
     alert(err.message || 'Unable to save the patient information.');
     return;
